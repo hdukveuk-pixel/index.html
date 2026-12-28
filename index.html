@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heart Link</title>
+  <style>
+    :root {
+      --bg-top: #090c1e;
+      --bg-mid: #1d1438;
+      --bg-bot: #4b1d46;
+      --accent: #ff5d8f;
+      --accent-soft: #ff9ebb;
+      --card: rgba(20, 16, 38, 0.72);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #fff7fb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background: linear-gradient(165deg, var(--bg-top), var(--bg-mid) 55%, var(--bg-bot));
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    canvas#sky {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 28px 18px 110px;
+    }
+
+    .lock-screen {
+      min-height: 85vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .panel {
+      width: 100%;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    h1, h2 { font-weight: 700; margin-bottom: 10px; }
+    p { line-height: 1.8; color: rgba(255, 247, 251, 0.9); }
+
+    .pulse-heart {
+      font-size: 46px;
+      text-align: center;
+      animation: beat 1.4s infinite ease-in-out;
+      margin-bottom: 10px;
+    }
+
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+
+    input, textarea {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      color: var(--text);
+      font-size: 15px;
+      margin-top: 12px;
+      outline: none;
+    }
+
+    textarea { min-height: 120px; resize: vertical; }
+
+    button {
+      margin-top: 14px;
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #c93b76);
+    }
+
+    .error { color: #ff8aa8; font-size: 14px; margin-top: 10px; min-height: 20px; }
+    .hidden { display: none !important; }
+
+    .section { margin-top: 24px; }
+    .album { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+
+    .memory {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .memory img {
+      width: 100%;
+      max-height: 420px;
+      object-fit: cover;
+      border-radius: 14px;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 16px;
+      background: #000;
+      margin-top: 12px;
+    }
+
+    .edit-fab {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: auto;
+      margin: 0;
+      padding: 12px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(6, 5, 14, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .row-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row-actions button { flex: 1; min-width: 120px; }
+    .secondary { background: rgba(255, 255, 255, 0.14); }
+  </style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+
+  <main class="app">
+    <section id="lockScreen" class="lock-screen">
+      <div class="panel">
+        <div class="pulse-heart">💗</div>
+        <h1 style="text-align:center;">Heart Link</h1>
+        <p style="text-align:center;">اكتب كلمة السر لفتح الرسالة</p>
+        <input id="passInput" type="password" placeholder="كلمة السر" autocomplete="off" />
+        <button id="unlockBtn" type="button">فتح</button>
+        <div id="lockError" class="error"></div>
+      </div>
+    </section>
+
+    <section id="contentScreen" class="hidden">
+      <div class="panel">
+        <h1 id="titleView">إليكِ</h1>
+        <p id="messageView">رسالة خاصة مليانة بكل اللحظات الحلوة اللي جمعتنا.</p>
+      </div>
+
+      <div class="section panel">
+        <h2>ألبوم الذكريات</h2>
+        <div id="albumView" class="album"></div>
+      </div>
+
+      <div class="section panel">
+        <h2>الفيديو الخاص</h2>
+        <video id="videoView" controls playsinline></video>
+      </div>
+    </section>
+  </main>
+
+  <button id="editFab" class="edit-fab hidden" type="button">تعديل ⚙️</button>
+
+  <div id="editDrawer" class="drawer hidden">
+    <div class="panel" style="max-width:680px; max-height:88vh; overflow:auto;">
+      <h2>تعديل المحتوى</h2>
+      <input id="titleInput" type="text" placeholder="العنوان" />
+      <textarea id="messageInput" placeholder="رسالة الحب"></textarea>
+      <input id="photoUrlInput" type="text" placeholder="رابط صورة للذكريات (اختياري)" />
+      <input id="photoCaptionInput" type="text" placeholder="تعليق الصورة" />
+      <button id="addPhotoBtn" type="button">إضافة صورة للألبوم</button>
+      <input id="videoUrlInput" type="text" placeholder="رابط فيديو مباشر (.mp4)" />
+      <div class="row-actions">
+        <button id="saveEditBtn" type="button">حفظ</button>
+        <button id="resetEditBtn" class="secondary" type="button">استعادة الافتراضي</button>
+        <button id="closeEditBtn" class="secondary" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PASSCODE = "love";
+    const STORAGE_KEY = "heart_link_data_v1";
+
+    const DEFAULT_DATA = {
+      title: "إليكِ",
+      message: "كل تفصيلة هنا معمولة عشانك، وكل ذكرى بيننا ليها مكان خاص.",
+      videoUrl: "",
+      memories: [
+        {
+          image: "https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=1000&q=80",
+          caption: "أجمل بداية"
+        }
+      ]
+    };
+
+    function loadData() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return saved ? { ...DEFAULT_DATA, ...saved } : structuredClone(DEFAULT_DATA);
+      } catch {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    let state = loadData();
+
+    const lockScreen = document.getElementById("lockScreen");
+    const contentScreen = document.getElementById("contentScreen");
+    const passInput = document.getElementById("passInput");
+    const unlockBtn = document.getElementById("unlockBtn");
+    const lockError = document.getElementById("lockError");
+    const editFab = document.getElementById("editFab");
+    const editDrawer = document.getElementById("editDrawer");
+
+    function unlock() {
+      if (passInput.value.trim() === PASSCODE) {
+        lockError.textContent = "";
+        lockScreen.classList.add("hidden");
+        contentScreen.classList.remove("hidden");
+        editFab.classList.remove("hidden");
+        render();
+      } else {
+        lockError.textContent = "كلمة السر غير صحيحة";
+      }
+    }
+
+    unlockBtn.addEventListener("click", unlock);
+    passInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") unlock();
+    });
+
+    function render() {
+      document.getElementById("titleView").textContent = state.title;
+      document.getElementById("messageView").textContent = state.message;
+
+      const albumView = document.getElementById("albumView");
+      albumView.innerHTML = "";
+      state.memories.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "memory";
+        if (item.image) {
+          const img = document.createElement("img");
+          img.src = item.image;
+          img.alt = item.caption || "ذكرى";
+          card.appendChild(img);
+        }
+        const cap = document.createElement("p");
+        cap.textContent = item.caption || "";
+        card.appendChild(cap);
+        albumView.appendChild(card);
+      });
+
+      const videoView = document.getElementById("videoView");
+      videoView.src = state.videoUrl || "";
+    }
+
+    editFab.addEventListener("click", () => {
+      document.getElementById("titleInput").value = state.title;
+      document.getElementById("messageInput").value = state.message;
+      document.getElementById("videoUrlInput").value = state.videoUrl || "";
+      editDrawer.classList.remove("hidden");
+    });
+
+    document.getElementById("closeEditBtn").addEventListener("click", () => {
+      editDrawer.classList.add("hidden");
+    });
+
+    document.getElementById("addPhotoBtn").addEventListener("click", () => {
+      const image = document.getElementById("photoUrlInput").value.trim();
+      const caption = document.getElementById("photoCaptionInput").value.trim();
+      if (!image && !caption) return;
+      state.memories.unshift({ image, caption });
+      document.getElementById("photoUrlInput").value = "";
+      document.getElementById("photoCaptionInput").value = "";
+      render();
+    });
+
+    document.getElementById("saveEditBtn").addEventListener("click", () => {
+      state.title = document.getElementById("titleInput").value.trim() || DEFAULT_DATA.title;
+      state.message = document.getElementById("messageInput").value.trim() || DEFAULT_DATA.message;
+      state.videoUrl = document.getElementById("videoUrlInput").value.trim();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      editDrawer.classList.add("hidden");
+    });
+
+    document.getElementById("resetEditBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(DEFAULT_DATA);
+      render();
+      editDrawer.classList.add("hidden");
+    });
+
+    const canvas = document.getElementById("sky");
+    const ctx = canvas.getContext("2d");
+    let hearts = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    for (let i = 0; i < 28; i++) {
+      hearts.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: 8 + Math.random() * 14,
+        speed: 0.35 + Math.random() * 0.7,
+        alpha: 0.18 + Math.random() * 0.45
+      });
+    }
+
+    function drawHeart(x, y, size, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size / 16, size / 16);
+      ctx.fillStyle = `rgba(255, 120, 168, ${alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(0, 5);
+      ctx.bezierCurveTo(-8, -5, -16, 4, 0, 16);
+      ctx.bezierCurveTo(16, 4, 8, -5, 0, 5);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const h of hearts) {
+        h.y -= h.speed;
+        if (h.y < -30) {
+          h.y = canvas.height + 20;
+          h.x = Math.random() * canvas.width;
+        }
+        drawHeart(h.x, h.y, h.size, h.alpha);
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
